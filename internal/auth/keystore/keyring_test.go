@@ -5,6 +5,7 @@ import (
 	"errors"
 	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
 	"testing"
 
@@ -35,7 +36,7 @@ func (f *fakeKeyring) Set(service, user, pass string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls = append(f.calls, "Set:"+user)
-	if user == "__gplay_probe__" {
+	if strings.HasPrefix(user, "__gplay_probe__") {
 		f.probed = true
 		if f.probeErr != nil {
 			return f.probeErr
@@ -220,5 +221,21 @@ func TestSelect_probesOnEveryCall(t *testing.T) {
 	}
 	if !fk.probed {
 		t.Errorf("Select did not probe the keyring on the second call; expected probe (no cache)")
+	}
+}
+
+func TestSelect_usesADifferentProbeEntryOnEachCall(t *testing.T) {
+	fk := newFakeKeyring()
+	opts := keystore.SelectOptions{Keyring: fk, FileRoot: t.TempDir()}
+	for range 2 {
+		if _, label, err := keystore.Select(opts); err != nil || label != "keyring" {
+			t.Fatalf("Select = %q, %v", label, err)
+		}
+	}
+	if len(fk.calls) != 4 || fk.calls[0] == fk.calls[2] {
+		t.Fatalf("expected separate probes, got %v", fk.calls)
+	}
+	if len(fk.store) != 0 {
+		t.Fatal("probe left entries behind")
 	}
 }

@@ -1,6 +1,7 @@
 package keystore
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,7 +21,7 @@ const (
 
 const reservedIndexUser = "__gplay_index__"
 
-const probeUser = "__gplay_probe__"
+const probeUserPrefix = "__gplay_probe__"
 
 type KeyringAPI interface {
 	Set(service, user, password string) error
@@ -153,6 +154,7 @@ func probeKeyring(api KeyringAPI) bool {
 	if api == nil {
 		return false
 	}
+	probeUser := probeUserPrefix + rand.Text()
 	if err := api.Set(KeyringService, probeUser, "ok"); err != nil {
 		return false
 	}
