@@ -263,8 +263,8 @@ func TestRun_forwardsCommitOptIns(t *testing.T) {
 			commitQuery = c.Query
 		}
 	}
-	if commitQuery != "changesNotSentForReview=true" {
-		t.Errorf("commit query = %q, want changesNotSentForReview=true", commitQuery)
+	if commitQuery != "changesInReviewBehavior=ERROR_IF_IN_REVIEW&changesNotSentForReview=true" {
+		t.Errorf("commit query = %q, want explicit review protection and changesNotSentForReview=true", commitQuery)
 	}
 }
 
