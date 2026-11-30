@@ -13,7 +13,7 @@
 
 # gplay
 
-**Ardasevinc fork for agent and release workflows.** See the [fork guide](docs/fork.md) for the signed Homebrew install and release-command behavior. The documentation below describes the upstream baseline.
+**Ardasevinc fork for agent and release workflows.** Install our signed build with `brew install ardasevinc/tap/gplay`. The [fork guide](docs/fork.md) explains changes to release commands and how to ship updates. The documentation below describes the upstream baseline.
 
 Publish to Google Play from a CI pipeline or a coding agent (Claude Code,
 Codex, Cursor), without Fastlane. Shipping `supply` means shipping a Ruby
