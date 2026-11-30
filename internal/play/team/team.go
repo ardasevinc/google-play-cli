@@ -3,6 +3,7 @@ package team
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -98,13 +99,28 @@ func listUsersRaw(ctx context.Context, hc *http.Client, developerID string) ([]U
 			if token != "" {
 				q.Set("pageToken", token)
 			}
-			var pg listPage
-			if _, err := api.DoJSON(ctx, hc, api.Call{
+			call := api.Call{
 				Method: mUsersList, Op: opUsersList, Resource: account(developerID),
 				Params: accountParams(developerID),
 				Query:  q,
-			}, &pg); err != nil {
-				return nil, "", err
+			}
+			var pg listPage
+			if _, err := api.DoJSON(ctx, hc, call, &pg); err != nil {
+				var apiErr *api.Error
+				if token != "" || !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusBadRequest ||
+					!strings.Contains(apiErr.Message, "page_size parameter must be set to -1") {
+					return nil, "", err
+				}
+				q.Set("pageSize", "-1")
+				if _, err := api.DoJSON(ctx, hc, call, &pg); err != nil {
+					return nil, "", err
+				}
+				if pg.NextPageToken != "" {
+					return nil, "", api.DecodeFailure(api.Error{
+						Operation: opUsersList, Resource: account(developerID),
+						Message: "unpaginated response unexpectedly contains a next page token",
+					})
+				}
 			}
 			page := make([]member, 0, len(pg.Users))
 			for _, rawUser := range pg.Users {

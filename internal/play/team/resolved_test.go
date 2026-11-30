@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -128,5 +129,27 @@ func TestEmptyPathParameterFailsBeforeTheWire(t *testing.T) {
 	}
 	if gotURL != "" {
 		t.Errorf("a request was sent (%q); the missing parameter must be caught before the wire", gotURL)
+	}
+}
+
+func TestListUsers_fallsBackWhenServerDisablesPagination(t *testing.T) {
+	var sizes []string
+	hc := &http.Client{Transport: testkit.RoundTripFunc(func(r *http.Request) (*http.Response, error) {
+		size := r.URL.Query().Get("pageSize")
+		sizes = append(sizes, size)
+		code := http.StatusOK
+		body := `{"users":[{"email":"dev@example.com"}]}`
+		if size != "-1" {
+			code = http.StatusBadRequest
+			body = `{"error":{"code":400,"message":"Pagination is not currently available. The page_size parameter must be set to -1.","status":"INVALID_ARGUMENT"}}`
+		}
+		return &http.Response{StatusCode: code, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})}
+	users, _, err := team.ListUsers(context.Background(), hc, "1234567890")
+	if err != nil || len(users) != 1 || users[0].Email != "dev@example.com" {
+		t.Fatalf("ListUsers = %v, %v", users, err)
+	}
+	if !slices.Equal(sizes, []string{"100", "-1"}) {
+		t.Fatalf("page sizes = %v", sizes)
 	}
 }
