@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,6 +15,8 @@ import (
 
 	"github.com/PollyGlot/google-play-cli/commands/tracks/list"
 	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/internal/config"
+	"github.com/PollyGlot/google-play-cli/internal/editpin"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
 	"github.com/PollyGlot/google-play-cli/internal/output"
 	"github.com/PollyGlot/google-play-cli/internal/play/tracks"
@@ -393,5 +397,22 @@ func TestRun_missingPackage_exit2(t *testing.T) {
 	}
 	if len(api.calls()) != 0 {
 		t.Errorf("expected zero HTTP calls before usage error, saw: %v", api.calls())
+	}
+}
+
+func TestRun_listsTracksInsidePinnedEdit(t *testing.T) {
+	api := &listAPI{editID: "unwanted-edit", tracksResp: `{"tracks":[]}`}
+	rc, _ := newRC(t, api.serve(t))
+	dir := filepath.Join(t.TempDir(), ".gplay")
+	rc.Resolved = &config.Resolved{ProjectSharedPath: filepath.Join(dir, "config.json")}
+	if err := editpin.Write(rc.FS, dir, "com.example.app", "edit-pinned"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := list.Run(rc, list.Input{Package: "com.example.app"}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"POST /token", "GET /androidpublisher/v3/applications/com.example.app/edits/edit-pinned/tracks"}
+	if got := api.calls(); !slices.Equal(got, want) {
+		t.Fatalf("calls = %v, want %v", got, want)
 	}
 }

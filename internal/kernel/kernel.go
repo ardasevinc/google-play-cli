@@ -22,6 +22,7 @@ import (
 	"github.com/PollyGlot/google-play-cli/internal/editpin"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/output"
+	"github.com/PollyGlot/google-play-cli/internal/play/edits"
 	"github.com/PollyGlot/google-play-cli/internal/redact"
 	"github.com/PollyGlot/google-play-cli/internal/transport"
 )
@@ -195,7 +196,7 @@ func NewForTest(ctx context.Context, boot Boot, in Inputs) *RunContext {
 		stdout = io.Discard
 	}
 	stderr := redact.Writer(boot.Stderr)
-	return &RunContext{
+	rc := &RunContext{
 		Ctx:          ctx,
 		Stdout:       stdout,
 		Stderr:       stderr,
@@ -209,6 +210,8 @@ func NewForTest(ctx context.Context, boot Boot, in Inputs) *RunContext {
 		KeystoreRoot: boot.KeystoreRoot,
 		Format:       in.Format,
 	}
+	rc.bindReadEditLookup()
+	return rc
 }
 
 func Run(boot Boot, in Inputs, fn func(*RunContext) (output.Renderable, error)) error {
@@ -273,6 +276,16 @@ func (rc *RunContext) ExplicitEditID(pkg string) (string, error) {
 		return "", err
 	}
 	return pin.EditID, nil
+}
+
+func (rc *RunContext) bindReadEditLookup() {
+	rc.Ctx = edits.WithReadEditLookup(rc.Ctx, func(pkg string) (string, error) {
+		id, err := rc.ExplicitEditID(pkg)
+		if id != "" {
+			rc.Notef("reading %s inside open edit %s; results can include staged changes", pkg, id)
+		}
+		return id, err
+	})
 }
 
 func (rc *RunContext) maybeWriteErrorEnvelope(err error) {
@@ -356,6 +369,7 @@ func buildRunContext(boot Boot, in Inputs) (*RunContext, error) {
 		keyring:        kr,
 		resolverInputs: in.Resolver,
 	}
+	rc.bindReadEditLookup()
 	warnTrackedLocalConfig(rc)
 	warnForeignProject(rc)
 	return rc, nil

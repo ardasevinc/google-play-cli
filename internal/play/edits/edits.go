@@ -128,9 +128,11 @@ func (o CommitOptions) IsZero() bool { return o == CommitOptions{} }
 
 func (o CommitOptions) query() url.Values {
 	q := url.Values{}
-	if v := o.ChangesInReview.Wire(); v != "" {
-		q.Set("changesInReviewBehavior", v)
+	behavior := o.ChangesInReview.Wire()
+	if behavior == "" {
+		behavior = ChangesInReviewError.Wire()
 	}
+	q.Set("changesInReviewBehavior", behavior)
 	if o.ChangesNotSentForReview {
 		q.Set("changesNotSentForReview", "true")
 	}
@@ -246,7 +248,22 @@ func WithEdit(ctx context.Context, hc *http.Client, pkg string, opts Options, fn
 	return nil
 }
 
+type readEditKey struct{}
+
+func WithReadEditLookup(ctx context.Context, lookup func(string) (string, error)) context.Context {
+	return context.WithValue(ctx, readEditKey{}, lookup)
+}
+
 func WithReadOnlyEdit(ctx context.Context, hc *http.Client, pkg string, fn func(editID string) error) error {
+	if lookup, ok := ctx.Value(readEditKey{}).(func(string) (string, error)); ok {
+		pinned, err := lookup(pkg)
+		if err != nil {
+			return err
+		}
+		if pinned != "" {
+			return WithEdit(ctx, hc, pkg, Options{ExplicitEditID: pinned}, fn)
+		}
+	}
 	editID, err := insertEdit(ctx, hc, pkg)
 	if err != nil {
 		return err

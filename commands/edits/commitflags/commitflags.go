@@ -21,7 +21,7 @@ type Flags struct {
 
 func Register(cmd *cobra.Command, f *Flags) {
 	cmd.Flags().Var((*changesInReviewValue)(&f.ChangesInReview), ChangesInReview,
-		"what the commit does when changes are already in review: cancel (cancel that review and submit everything again, Google's default when unset) or error (fail and leave the review untouched)")
+		"what the commit does when changes are already in review: error (default, leave the existing review untouched) or cancel (cancel that review and submit everything again)")
 	cmd.Flags().BoolVar(&f.ChangesNotSentForReview, ChangesNotSentForReview, false,
 		"commit without sending the changes for review; they wait until sent from the Play Console")
 }

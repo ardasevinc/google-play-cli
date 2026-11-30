@@ -54,13 +54,14 @@ func TestCommit_queryParameters(t *testing.T) {
 		opts edits.CommitOptions
 		want url.Values
 	}{
-		{"default sends nothing", edits.CommitOptions{}, url.Values{}},
+		{"default protects active review", edits.CommitOptions{},
+			url.Values{"changesInReviewBehavior": {"ERROR_IF_IN_REVIEW"}}},
 		{"cancel", edits.CommitOptions{ChangesInReview: edits.ChangesInReviewCancel},
 			url.Values{"changesInReviewBehavior": {"CANCEL_IN_REVIEW_AND_SUBMIT"}}},
 		{"error", edits.CommitOptions{ChangesInReview: edits.ChangesInReviewError},
 			url.Values{"changesInReviewBehavior": {"ERROR_IF_IN_REVIEW"}}},
 		{"not sent for review", edits.CommitOptions{ChangesNotSentForReview: true},
-			url.Values{"changesNotSentForReview": {"true"}}},
+			url.Values{"changesInReviewBehavior": {"ERROR_IF_IN_REVIEW"}, "changesNotSentForReview": {"true"}}},
 		{"both", edits.CommitOptions{ChangesInReview: edits.ChangesInReviewError, ChangesNotSentForReview: true},
 			url.Values{"changesInReviewBehavior": {"ERROR_IF_IN_REVIEW"}, "changesNotSentForReview": {"true"}}},
 	}
