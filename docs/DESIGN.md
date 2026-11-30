@@ -483,7 +483,7 @@ implicitly.
 ### Committing while changes are in review (#598)
 
 Every command that commits an Edit (`gplay edits commit`, and each write
-command in implicit mode) takes two opt-ins, forwarded as `edits.commit` query
+command in implicit mode) takes two flags that control the `edits.commit` query
 parameters. They are frozen like the commands carrying them (no
 `[experimental]` label): each mirrors one Google parameter 1:1, so there is no
 shape left to settle.
@@ -494,10 +494,9 @@ shape left to settle.
 | `--changes-in-review error` (default in this fork) | `changesInReviewBehavior=ERROR_IF_IN_REVIEW` | The commit fails while changes are in review; the review is left alone and Google does not invalidate the Edit |
 | `--changes-not-sent-for-review` | `changesNotSentForReview=true` | Commit without sending the changes for review; they wait until someone sends them from the Play Console |
 
-**The default is Google's and stays so.** With neither flag gplay sends no
-parameter, and Google cancels any review in progress and submits everything
-again, which restarts the review. Changing that default would change what every
-existing pipeline publishes, so it is not on the table in `1.x`. A refusal in
+**The fork defaults to preserving the current review.** The CLI sends
+`ERROR_IF_IN_REVIEW` when the flag is omitted. Use `--changes-in-review cancel`
+to intentionally restart that review and submit all pending changes. A refusal in
 `error` mode is Google's error envelope, passed through with the exit code its
 status maps to (§9). A bad value is CLI misuse (exit `2`), rejected while flags
 are parsed.
