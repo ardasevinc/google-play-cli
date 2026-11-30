@@ -31,7 +31,7 @@ Targets the latest release on the track; when two releases coexist pass
   gplay releases complete --track production --plan
 
   # Ramp the production rollout to 100% of users
-  gplay releases complete --track production --confirm
+  gplay releases complete --track production --version-code 1042 --confirm
 
   # Complete one of two coexisting releases on a Closed track
   gplay releases complete --track qa-team --release-name 2.4.0`

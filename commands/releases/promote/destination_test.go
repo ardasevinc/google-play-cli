@@ -4,11 +4,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/http"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/PollyGlot/google-play-cli/commands/releases/promote"
+	"github.com/PollyGlot/google-play-cli/internal/config"
+	"github.com/PollyGlot/google-play-cli/internal/editpin"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/output"
 )
@@ -172,5 +175,55 @@ func TestRun_dryRun_jsonCarriesDryRunRequiresAndTheRequestedVersionCode(t *testi
 	}
 	if !strings.Contains(table.String(), "replaces:     every release on production") {
 		t.Errorf("table = %q, want the replaces line", table.String())
+	}
+}
+
+func TestRun_stagedPromotionReturnsEditReceipt(t *testing.T) {
+	rt := newPromoteFake(promoteAPI{
+		sourceTrackGetResp: betaSource, destTrack: "production",
+		destTrackGetResp:   productionHaltedAndDraft,
+		trackUpdateRawResp: `{"track":"production","releases":[{"status":"draft","versionCodes":["150"]}]}`,
+	})
+	rc, _ := newRC(t, rt)
+	dir := filepath.Join(t.TempDir(), ".gplay")
+	rc.Resolved = &config.Resolved{ProjectSharedPath: filepath.Join(dir, "config.json")}
+	if err := editpin.Write(rc.FS, dir, "com.example.app", "edit-pinned"); err != nil {
+		t.Fatal(err)
+	}
+	payload, err := promote.Run(rc, promote.Input{Package: "com.example.app", FromTrack: "beta", ToTrack: "production"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, call := range rt.Calls() {
+		if !strings.Contains(call.Path, "/edits/edit-pinned/tracks/") {
+			t.Fatalf("unexpected API call: %s %s", call.Method, call.Path)
+		}
+	}
+	var stdout bytes.Buffer
+	if err := payload.Renderers().JSON(&stdout); err != nil {
+		t.Fatal(err)
+	}
+	var receipt struct {
+		EditState string          `json:"editState"`
+		EditID    string          `json:"editId"`
+		Result    json.RawMessage `json:"result"`
+	}
+	if err := json.Unmarshal(stdout.Bytes(), &receipt); err != nil {
+		t.Fatal(err)
+	}
+	if receipt.EditState != "staged" || receipt.EditID != "edit-pinned" || !bytes.Contains(receipt.Result, []byte(`"150"`)) {
+		t.Fatalf("staged receipt missing state, edit ID, or track result: %s", stdout.String())
+	}
+}
+
+func TestRun_productionApplyRequiresPositiveVersionBeforeHTTP(t *testing.T) {
+	rt := newPromoteFake(promoteAPI{})
+	rc, _ := newRC(t, rt)
+	_, err := promote.Run(rc, promote.Input{
+		Package: "com.example.app", FromTrack: "beta", ToTrack: "production",
+		Complete: true, Confirm: true,
+	})
+	if exit.For(err) != 2 || !strings.Contains(err.Error(), "--version-code") || touched(rt) {
+		t.Fatalf("expected version-code usage error without HTTP, got %v and calls %v", err, apiCalls(rt))
 	}
 }

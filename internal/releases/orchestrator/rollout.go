@@ -119,11 +119,11 @@ func applyState(ctx context.Context, hc *http.Client, opts StateOpts, edit relea
 	if opts.Plan {
 		return planState(ctx, hc, opts, edit)
 	}
-	if transitionReachesProdUsers(opts.Track, edit.status()) && !opts.Confirm {
-		return nil, confirmRequired(edit.status())
+	if err := requireExistingReleaseIntent(opts.Track, edit.status(), opts.VersionCode, opts.Confirm); err != nil {
+		return nil, err
 	}
 
-	result := &Result{Track: opts.Track}
+	result := &Result{Track: opts.Track, ExplicitEditID: opts.ExplicitEditID}
 	err := edits.WithEdit(ctx, hc, opts.Package, edits.Options{KeepOnFailure: opts.KeepEditOnFailure, ExplicitEditID: opts.ExplicitEditID, Commit: opts.Commit}, func(editID string) error {
 		cur, rawTrack, err := tracks.Get(ctx, hc, opts.Package, editID, opts.Track)
 		if err != nil {
@@ -301,11 +301,33 @@ func transitionReachesProdUsers(track, status string) bool {
 	return status == tracks.StatusInProgress || status == tracks.StatusCompleted
 }
 
+func requireExistingReleaseIntent(track, status string, versionCode int, confirmed bool) error {
+	if !transitionReachesProdUsers(track, status) {
+		return nil
+	}
+	if !confirmed {
+		return confirmRequired(status)
+	}
+	if versionCode <= 0 {
+		return &InvalidOptsError{Message: "a positive --version-code is required to change a production release that reaches users; use --plan to find its version codes"}
+	}
+	return nil
+}
+
+func existingReleaseSafetyFlags(track, status string, versionCode int) []string {
+	production := transitionReachesProdUsers(track, status)
+	flags := safetyFlags(production)
+	if production && versionCode <= 0 {
+		flags = append(flags, "version-code")
+	}
+	return flags
+}
+
 func dryRunStateResult(opts StateOpts, edit releaseEdit) *Result {
 	return &Result{
 		Track:        opts.Track,
 		VersionCode:  opts.VersionCode,
-		Requires:     safetyFlags(transitionReachesProdUsers(opts.Track, edit.status())),
+		Requires:     existingReleaseSafetyFlags(opts.Track, edit.status(), opts.VersionCode),
 		Status:       edit.status(),
 		UserFraction: edit.resultFraction(0),
 		ReleaseName:  "(dry-run)",

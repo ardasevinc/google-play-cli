@@ -12,17 +12,17 @@ import (
 
 func TestRollout_malformedTrackIn2xx_exit30(t *testing.T) {
 	cases := map[string]string{
-		"releases under another key":              `{"track":"production","Releases":[{"name":"142","status":"inProgress","versionCodes":["142"],"userFraction":0.01}]}`,
-		"releases under two keys":                 `{"track":"production","releases":[],"Releases":[{"name":"142","status":"inProgress","versionCodes":["142"],"userFraction":0.01}]}`,
-		"releases under two keys, index in range": `{"track":"production","releases":[{"name":"141","status":"completed","versionCodes":["141"]}],"Releases":[{"name":"142","status":"inProgress","versionCodes":["142"],"userFraction":0.01}]}`,
-		"null release":                            `{"track":"production","releases":[null]}`,
+		"releases under another key":              `{"track":"beta","Releases":[{"name":"142","status":"inProgress","versionCodes":["142"],"userFraction":0.01}]}`,
+		"releases under two keys":                 `{"track":"beta","releases":[],"Releases":[{"name":"142","status":"inProgress","versionCodes":["142"],"userFraction":0.01}]}`,
+		"releases under two keys, index in range": `{"track":"beta","releases":[{"name":"141","status":"completed","versionCodes":["141"]}],"Releases":[{"name":"142","status":"inProgress","versionCodes":["142"],"userFraction":0.01}]}`,
+		"null release":                            `{"track":"beta","releases":[null]}`,
 	}
 	for name, track := range cases {
 		t.Run(name, func(t *testing.T) {
 			rt := newPromoteFake(stateAPI{editID: "edit-rollout", sourceTrackGetResp: track})
 			_, err := orchestrator.Rollout(context.Background(), &http.Client{Transport: rt}, orchestrator.StateOpts{
 				Package:      "com.example.app",
-				Track:        "production",
+				Track:        "beta",
 				UserFraction: 0.05,
 				Confirm:      true,
 			})

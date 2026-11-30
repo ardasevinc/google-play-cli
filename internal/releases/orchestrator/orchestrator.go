@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/internal/output"
 	"github.com/PollyGlot/google-play-cli/internal/play/apks"
 	"github.com/PollyGlot/google-play-cli/internal/play/bundles"
 	"github.com/PollyGlot/google-play-cli/internal/play/details"
@@ -90,6 +92,7 @@ type Result struct {
 	DefaultLanguage     string          `json:"defaultLanguage,omitempty"`
 	Locales             []string        `json:"locales,omitempty"`
 	RawTrackResponse    json.RawMessage `json:"-"`
+	ExplicitEditID      string          `json:"-"`
 
 	MappingUploaded bool `json:"-"`
 
@@ -105,6 +108,18 @@ type Result struct {
 	Plan *TransitionPlan `json:"-"`
 
 	Promotion *PromotePlan `json:"-"`
+}
+
+func (r *Result) WriteTrackJSON(w io.Writer) error {
+	if r.ExplicitEditID != "" {
+		return output.WriteJSON(w, struct {
+			EditState string          `json:"editState"`
+			EditID    string          `json:"editId"`
+			Result    json.RawMessage `json:"result"`
+		}{"staged", r.ExplicitEditID, r.RawTrackResponse})
+	}
+	_, err := w.Write(r.RawTrackResponse)
+	return err
 }
 
 func safetyFlags(reachesProdUsers bool) []string {
@@ -140,7 +155,7 @@ func Upload(ctx context.Context, hc *http.Client, opts Opts) (*Result, error) {
 		return nil, err
 	}
 
-	result := &Result{Track: opts.Track}
+	result := &Result{Track: opts.Track, ExplicitEditID: opts.ExplicitEditID}
 
 	err = edits.WithEdit(ctx, hc, opts.Package, edits.Options{KeepOnFailure: opts.KeepEditOnFailure, ExplicitEditID: opts.ExplicitEditID, Commit: opts.Commit}, func(editID string) error {
 		var localized []tracks.LocalizedText

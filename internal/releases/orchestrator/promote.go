@@ -165,11 +165,11 @@ func Promote(ctx context.Context, hc *http.Client, opts PromoteOpts) (*Result, e
 		return planPromote(ctx, hc, opts)
 	}
 
-	if requiresConfirm(opts.ToTrack, opts.State) && !opts.Confirm {
-		return nil, confirmRequired(opts.State.resolve(opts.ToTrack).Status())
+	if err := requireExistingReleaseIntent(opts.ToTrack, opts.State.resolve(opts.ToTrack).Status(), opts.VersionCode, opts.Confirm); err != nil {
+		return nil, err
 	}
 
-	result := &Result{Track: opts.ToTrack}
+	result := &Result{Track: opts.ToTrack, ExplicitEditID: opts.ExplicitEditID}
 
 	err := edits.WithEdit(ctx, hc, opts.Package, edits.Options{KeepOnFailure: opts.KeepEditOnFailure, ExplicitEditID: opts.ExplicitEditID, Commit: opts.Commit}, func(editID string) error {
 		p, err := readPromotion(ctx, hc, opts, editID)
@@ -334,7 +334,7 @@ func dryRunPromoteResult(opts PromoteOpts) *Result {
 	return &Result{
 		Track:               opts.ToTrack,
 		VersionCode:         opts.VersionCode,
-		Requires:            safetyFlags(requiresConfirm(opts.ToTrack, opts.State)),
+		Requires:            existingReleaseSafetyFlags(opts.ToTrack, state.Status(), opts.VersionCode),
 		Status:              state.Status(),
 		UserFraction:        state.UserFraction(),
 		InAppUpdatePriority: opts.UpdatePriority,

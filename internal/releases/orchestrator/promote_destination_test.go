@@ -61,7 +61,7 @@ func TestPromote_countryTargetingFollowsTheFraction(t *testing.T) {
 				destTrackGetResp:   `{"track":"` + tc.to + `","releases":[]}`,
 			})
 			if _, err := orchestrator.Promote(context.Background(), &http.Client{Transport: rt}, orchestrator.PromoteOpts{
-				Package: "com.example.app", FromTrack: "alpha", ToTrack: tc.to, State: tc.state, Confirm: true,
+				Package: "com.example.app", FromTrack: "alpha", ToTrack: tc.to, State: tc.state, VersionCode: 150, Confirm: true,
 			}); err != nil {
 				t.Fatalf("Promote: %v", err)
 			}

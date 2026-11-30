@@ -146,8 +146,7 @@ type dryRunJSON struct {
 func renderJSON(w io.Writer, p Payload) error {
 	r := p.Result
 	if len(r.RawTrackResponse) > 0 {
-		_, err := w.Write(r.RawTrackResponse)
-		return err
+		return r.WriteTrackJSON(w)
 	}
 	if p.DryRun {
 		return output.WriteJSON(w, dryRunJSON{DryRun: true, Result: r, Requires: output.NonNil(r.Requires)})
@@ -262,7 +261,7 @@ func bindCommonFlags(cmd *cobra.Command, in *Input, outputFlag *string) {
 	cmd.Flags().StringVar(&in.ReleaseName, "release-name", "", "pick the release with this name (disambiguator)")
 	cmd.Flags().BoolVar(&in.KeepEditOnFailure, "keep-edit-on-failure", false, "skip the auto-discard cleanup on failure (debug)")
 	commitflags.Register(cmd, &in.Commit)
-	cmd.Flags().BoolVar(&in.Confirm, "confirm", false, "required to roll out / resume / complete a release on production (reaches real users)")
+	cmd.Flags().BoolVar(&in.Confirm, "confirm", false, "required alongside --version-code to roll out / resume / complete a release on production (reaches real users)")
 	cmd.Flags().BoolVar(&in.DryRun, "dry-run", false, "validate inputs and preview the transition without any HTTP call")
 	cmd.Flags().BoolVar(&in.Plan, "plan", false, "read the live track and show the release this targets, the state it ends in, and the releases it supersedes or keeps, without changing anything (needs an Account)")
 	kernel.ExperimentalFlag(cmd, "plan")
@@ -281,6 +280,9 @@ func newStateCommand(boot kernel.Boot, use, short, long string, run func(*kernel
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if cmd.Flags().Changed("version-code") && in.VersionCode <= 0 {
+				return exit.Usagef("--version-code must be a positive integer")
+			}
 			b := boot
 			b.Stdout = cmd.OutOrStdout()
 			b.Stderr = cmd.ErrOrStderr()
@@ -309,7 +311,7 @@ inProgress + halted) pass --version-code N or --release-name <name> to pick
 one, otherwise the command refuses rather than guess. --plan reads the
 track and shows that choice without changing anything.`,
 		Example: `  # Widen the production rollout to 20% of users
-  gplay releases rollout --track production --staged 0.2 --confirm
+  gplay releases rollout --track production --version-code 1042 --staged 0.2 --confirm
 
   # Preview the change on one of two coexisting releases
   gplay releases rollout --track production --staged 0.5 --version-code 1042 --dry-run
@@ -320,6 +322,9 @@ track and shows that choice without changing anything.`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if cmd.Flags().Changed("version-code") && in.VersionCode <= 0 {
+				return exit.Usagef("--version-code must be a positive integer")
+			}
 			b := boot
 			b.Stdout = cmd.OutOrStdout()
 			b.Stderr = cmd.ErrOrStderr()

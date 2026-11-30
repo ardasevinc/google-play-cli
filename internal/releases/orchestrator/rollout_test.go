@@ -50,6 +50,7 @@ func TestRollout_setsInProgressAtTargetFraction(t *testing.T) {
 		Package:      "com.example.app",
 		Track:        "production",
 		UserFraction: 0.05,
+		VersionCode:  142,
 		Confirm:      true,
 	})
 	if err != nil {
@@ -115,9 +116,10 @@ func TestResume_setsInProgressPreservesFraction(t *testing.T) {
 	hc := &http.Client{Transport: rt}
 
 	result, err := orchestrator.Resume(context.Background(), hc, orchestrator.StateOpts{
-		Package: "com.example.app",
-		Track:   "production",
-		Confirm: true,
+		Package:     "com.example.app",
+		Track:       "production",
+		VersionCode: 300,
+		Confirm:     true,
 	})
 	if err != nil {
 		t.Fatalf("Resume: %v", err)
@@ -144,9 +146,10 @@ func TestComplete_rampsToFullRollout(t *testing.T) {
 	hc := &http.Client{Transport: rt}
 
 	result, err := orchestrator.Complete(context.Background(), hc, orchestrator.StateOpts{
-		Package: "com.example.app",
-		Track:   "production",
-		Confirm: true,
+		Package:     "com.example.app",
+		Track:       "production",
+		VersionCode: 400,
+		Confirm:     true,
 	})
 	if err != nil {
 		t.Fatalf("Complete: %v", err)
@@ -372,17 +375,17 @@ func TestState_preservesUnmodeledFields(t *testing.T) {
 func TestState_releaseNameDisambiguates(t *testing.T) {
 	rt := newPromoteFake(stateAPI{
 		editID: "edit-disambig-name",
-		sourceTrackGetResp: `{"track":"production","releases":[` +
+		sourceTrackGetResp: `{"track":"beta","releases":[` +
 			`{"name":"v2.0-rc1","status":"halted","versionCodes":["500"],"userFraction":0.1},` +
 			`{"name":"v2.0-rc2","status":"inProgress","versionCodes":["501"],"userFraction":0.5}` +
 			`]}`,
-		trackUpdateRawResp: `{"track":"production","releases":[]}`,
+		trackUpdateRawResp: `{"track":"beta","releases":[]}`,
 	})
 	hc := &http.Client{Transport: rt}
 
 	result, err := orchestrator.Complete(context.Background(), hc, orchestrator.StateOpts{
 		Package:     "com.example.app",
-		Track:       "production",
+		Track:       "beta",
 		ReleaseName: "v2.0-rc2",
 		Confirm:     true,
 	})
@@ -557,6 +560,7 @@ func TestState_trackUpdateFail_triggersEditDelete(t *testing.T) {
 		Package:      "com.example.app",
 		Track:        "production",
 		UserFraction: 0.2,
+		VersionCode:  700,
 		Confirm:      true,
 	})
 	if err == nil {
@@ -741,7 +745,7 @@ func TestState_confirmGate(t *testing.T) {
 		rt := newPromoteFake(stateAPI{editID: "edit-rollout-confirm", sourceTrackGetResp: onProd, trackUpdateRawResp: `{}`})
 		hc := &http.Client{Transport: rt}
 		if _, err := orchestrator.Rollout(context.Background(), hc, orchestrator.StateOpts{
-			Package: "com.example.app", Track: "production", UserFraction: 0.5, Confirm: true,
+			Package: "com.example.app", Track: "production", VersionCode: 800, UserFraction: 0.5, Confirm: true,
 		}); err != nil {
 			t.Fatalf("Rollout on production with confirm should proceed: %v", err)
 		}

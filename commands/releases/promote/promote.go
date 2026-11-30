@@ -163,8 +163,7 @@ type dryRunJSON struct {
 func renderJSON(w io.Writer, p Payload) error {
 	r := p.Result
 	if len(r.RawTrackResponse) > 0 {
-		_, err := w.Write(r.RawTrackResponse)
-		return err
+		return r.WriteTrackJSON(w)
 	}
 	if p.DryRun {
 		return output.WriteJSON(w, dryRunJSON{DryRun: true, Result: r, Requires: output.NonNil(r.Requires), ReplacesDestination: true})
@@ -305,7 +304,7 @@ lists the releases it would replace, without changing anything; --dry-run
 reads no track, so it cannot name them. --from and --to must differ.
 
 Targeting production defaults to a draft release, which reaches no user,
-unless --complete or --staged is supplied (both require --confirm there).
+unless --complete or --staged is supplied (both require --version-code and --confirm there).
 Release notes carry over from the source unless --release-notes /
 --release-notes-dir is passed. The source's country targeting carries over
 to a staged rollout on production (--staged); Play allows it nowhere else.
@@ -316,7 +315,7 @@ halted), pass --version-code N or --release-name <name> to pick one.`,
   gplay releases promote --from beta --to production
 
   # Promote straight into a 5% staged rollout, with new release notes
-  gplay releases promote --from beta --to production --staged 0.05 \
+  gplay releases promote --from beta --to production --version-code 1042 --staged 0.05 \
     --release-notes-dir distribution/whatsnew --confirm
 
   # Preview promoting one of two coexisting releases
@@ -328,6 +327,9 @@ halted), pass --version-code N or --release-name <name> to pick one.`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if cmd.Flags().Changed("version-code") && in.VersionCode <= 0 {
+				return exit.Usagef("--version-code must be a positive integer")
+			}
 			b := boot
 			b.Stdout = cmd.OutOrStdout()
 			b.Stderr = cmd.ErrOrStderr()

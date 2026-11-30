@@ -212,8 +212,7 @@ type plannedArtifact struct {
 func renderJSON(w io.Writer, p Payload) error {
 	r := p.Result
 	if len(r.RawTrackResponse) > 0 {
-		_, err := w.Write(r.RawTrackResponse)
-		return err
+		return r.WriteTrackJSON(w)
 	}
 	shape := struct {
 		DryRun bool `json:"dryRun,omitempty"`

@@ -184,11 +184,12 @@ func TestPromote_toProduction_explicitStaged_sendsInProgressWithFraction(t *test
 	hc := &http.Client{Transport: rt}
 
 	result, err := orchestrator.Promote(context.Background(), hc, orchestrator.PromoteOpts{
-		Package:   "com.example.app",
-		FromTrack: "beta",
-		ToTrack:   "production",
-		State:     staged(t, 0.05),
-		Confirm:   true,
+		Package:     "com.example.app",
+		FromTrack:   "beta",
+		ToTrack:     "production",
+		State:       staged(t, 0.05),
+		VersionCode: 301,
+		Confirm:     true,
 	})
 	if err != nil {
 		t.Fatalf("Promote: %v", err)

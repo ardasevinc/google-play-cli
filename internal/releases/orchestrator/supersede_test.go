@@ -144,6 +144,7 @@ func TestState_keepsCountryTargetingUntilCompleted(t *testing.T) {
 				Package:      "com.example.app",
 				Track:        "production",
 				UserFraction: 0.5,
+				VersionCode:  401,
 				Confirm:      true,
 			}); err != nil {
 				t.Fatalf("%s: %v", v.name, err)

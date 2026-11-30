@@ -96,6 +96,7 @@ func TestRunRollout_happyPath_fullSequence(t *testing.T) {
 		Track:             "production",
 		StagedFraction:    0.2,
 		StagedFractionSet: true,
+		VersionCode:       142,
 		Confirm:           true,
 	})
 	if err != nil {
@@ -167,9 +168,10 @@ func TestRunResume_happyPath(t *testing.T) {
 	rc := newRC(t, rt)
 
 	if _, err := rollout.RunResume(rc, rollout.Input{
-		Package: "com.example.app",
-		Track:   "production",
-		Confirm: true,
+		Package:     "com.example.app",
+		Track:       "production",
+		VersionCode: 142,
+		Confirm:     true,
 	}); err != nil {
 		t.Fatalf("RunResume: %v", err)
 	}
@@ -188,9 +190,10 @@ func TestRunComplete_happyPath(t *testing.T) {
 	rc := newRC(t, rt)
 
 	if _, err := rollout.RunComplete(rc, rollout.Input{
-		Package: "com.example.app",
-		Track:   "production",
-		Confirm: true,
+		Package:     "com.example.app",
+		Track:       "production",
+		VersionCode: 142,
+		Confirm:     true,
 	}); err != nil {
 		t.Fatalf("RunComplete: %v", err)
 	}
@@ -346,7 +349,7 @@ func TestRunRollout_emitsConfirmationWithUserFractionPercent(t *testing.T) {
 		trackUpdateRawResp: `{"track":"production","releases":[{"name":"142","status":"inProgress","versionCodes":["142"],"userFraction":0.2}]}`,
 	})
 	got := confirmStderr(t, rt, func(rc *kernel.RunContext) error {
-		_, err := rollout.RunRollout(rc, rollout.Input{Package: "com.example.app", Track: "production", StagedFraction: 0.2, StagedFractionSet: true, Confirm: true})
+		_, err := rollout.RunRollout(rc, rollout.Input{Package: "com.example.app", Track: "production", VersionCode: 142, StagedFraction: 0.2, StagedFractionSet: true, Confirm: true})
 		return err
 	})
 	if !strings.HasPrefix(got, "✓ ") {
@@ -381,7 +384,7 @@ func TestRunResume_emitsConfirmation(t *testing.T) {
 		trackUpdateRawResp: `{"track":"production","releases":[{"name":"142","status":"inProgress","versionCodes":["142"],"userFraction":0.05}]}`,
 	})
 	got := confirmStderr(t, rt, func(rc *kernel.RunContext) error {
-		_, err := rollout.RunResume(rc, rollout.Input{Package: "com.example.app", Track: "production", Confirm: true})
+		_, err := rollout.RunResume(rc, rollout.Input{Package: "com.example.app", Track: "production", VersionCode: 142, Confirm: true})
 		return err
 	})
 	if !strings.HasPrefix(got, "✓ ") || !strings.Contains(got, "resumed") || !strings.Contains(got, "production") {
@@ -396,7 +399,7 @@ func TestRunComplete_emitsConfirmation(t *testing.T) {
 		trackUpdateRawResp: `{"track":"production","releases":[{"name":"142","status":"completed","versionCodes":["142"],"userFraction":1.0}]}`,
 	})
 	got := confirmStderr(t, rt, func(rc *kernel.RunContext) error {
-		_, err := rollout.RunComplete(rc, rollout.Input{Package: "com.example.app", Track: "production", Confirm: true})
+		_, err := rollout.RunComplete(rc, rollout.Input{Package: "com.example.app", Track: "production", VersionCode: 142, Confirm: true})
 		return err
 	})
 	if !strings.HasPrefix(got, "✓ ") || !strings.Contains(got, "completed") || !strings.Contains(got, "production") {

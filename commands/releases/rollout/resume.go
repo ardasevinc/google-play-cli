@@ -22,7 +22,7 @@ Targets the latest release on the track; when two releases coexist pass
 --version-code N or --release-name <name> to pick one.`,
 		RunResume)
 	cmd.Example = `  # Resume a halted production rollout at the fraction it stopped at
-  gplay releases resume --track production --confirm
+  gplay releases resume --track production --version-code 1042 --confirm
 
   # Preview first, without any HTTP call
   gplay releases resume --track production --dry-run --output json`
