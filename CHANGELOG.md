@@ -5,6 +5,13 @@ All notable changes to `gplay` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.3](https://github.com/PollyGlot/google-play-cli/compare/v2.6.2...v2.6.3) (2026-11-30)
+
+
+### Bug Fixes
+
+* a --batch read failure no longer hangs, and an image write replaces every case variant ([#961](https://github.com/PollyGlot/google-play-cli/issues/961)) ([aec51e5](https://github.com/PollyGlot/google-play-cli/commit/aec51e570f714ab20a40c20cd5a76e0a5c17a800))
+
 ## [2.6.2](https://github.com/PollyGlot/google-play-cli/compare/v2.6.1...v2.6.2) (2026-11-27)
 
 
