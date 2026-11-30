@@ -31,10 +31,6 @@ type KeyringAPI interface {
 
 type realKeyring struct{}
 
-func DefaultKeyring() KeyringAPI {
-	return realKeyring{}
-}
-
 func (realKeyring) Set(service, user, password string) error {
 	return keyring.Set(service, user, password)
 }
