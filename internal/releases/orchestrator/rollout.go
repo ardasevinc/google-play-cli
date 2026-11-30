@@ -295,7 +295,7 @@ func patchTrackRelease(from api.Source, rawTrack json.RawMessage, idx int, edit 
 }
 
 func transitionReachesProdUsers(track, status string) bool {
-	if track != TrackProduction {
+	if !isProductionTrack(track) {
 		return false
 	}
 	return status == tracks.StatusInProgress || status == tracks.StatusCompleted

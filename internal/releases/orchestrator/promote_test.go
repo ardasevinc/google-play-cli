@@ -926,3 +926,23 @@ func TestPromote_trackUpdateFail_keepOnFailure_doesNotDelete(t *testing.T) {
 		t.Errorf("DanglingEditError.EditID = %q, want edit-promote-keep", dangling.EditID)
 	}
 }
+
+func TestPromote_formFactorProductionUsesProductionDefaults(t *testing.T) {
+	for _, track := range []string{"wear:production", "automotive:production", "tv:production", "android_xr:production", "google_play_games_pc:production"} {
+		t.Run(track, func(t *testing.T) {
+			opts := orchestrator.PromoteOpts{
+				Package: "com.example.app", FromTrack: "beta", ToTrack: track,
+				VersionCode: 42, DryRun: true,
+			}
+			result, err := orchestrator.Promote(context.Background(), nil, opts)
+			if err != nil || result.Status != "draft" {
+				t.Fatalf("default production preview = %+v, %v", result, err)
+			}
+			opts.State = orchestrator.Completed()
+			result, err = orchestrator.Promote(context.Background(), nil, opts)
+			if err != nil || len(result.Requires) != 1 || result.Requires[0] != "confirm" {
+				t.Fatalf("completed production preview = %+v, %v", result, err)
+			}
+		})
+	}
+}

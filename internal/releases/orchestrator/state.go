@@ -3,6 +3,7 @@ package orchestrator
 import (
 	"encoding/json"
 	"strconv"
+	"strings"
 
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/play/tracks"
@@ -59,10 +60,14 @@ func (s ReleaseState) resolve(track string) ReleaseState {
 	if s.status != "" {
 		return s
 	}
-	if track == TrackProduction {
+	if isProductionTrack(track) {
 		return Draft()
 	}
 	return Completed()
+}
+
+func isProductionTrack(track string) bool {
+	return track == TrackProduction || strings.HasSuffix(track, ":"+TrackProduction)
 }
 
 type releaseEdit interface {
